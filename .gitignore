@@ -1,0 +1,7 @@
+# Credenciales locales
+.env
+CREDENCIALES-PRUEBA.md
+# Material personal de la entrega
+GUION-AUDIO.md
+*.mp3
+.DS_Store

@@ -1,0 +1,53 @@
+# Práctica: Despliegue de WordPress y MySQL con Docker Compose
+# Levantar:  docker compose up -d
+# Detener:   docker compose down
+
+services:
+
+  # ---------- Base de datos ----------
+  db:
+    image: mysql:8.0
+    container_name: wp_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql          # persistencia de la BD
+    networks:
+      - red_wordpress
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------- WordPress ----------
+  wordpress:
+    image: wordpress:latest
+    container_name: wp_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy      # espera a que MySQL esté listo
+    ports:
+      - "8080:80"                       # http://localhost:8080
+    environment:
+      WORDPRESS_DB_HOST: db:3306        # nombre del servicio = hostname en la red
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - wp_data:/var/www/html           # persistencia de archivos de WordPress
+    networks:
+      - red_wordpress
+
+networks:
+  red_wordpress:
+    driver: bridge
+
+volumes:
+  db_data:
+  wp_data:
